@@ -274,7 +274,7 @@ def router(jar, nets):
     a, b = txt.index("  (network"), txt.index("  (wiring")
     # Freerouting doit connaître toutes les équipotentielles déjà câblées (sinon il ne converge pas) ;
     # leurs pistes sont verrouillées et seules celles de `nets` seront importées.
-    cablees = set(re.findall(r"\(net (\S+)", txt[b:]))
+    cablees = set(re.findall(r"\(net ([^\s()]+)\)", txt[b:]))
     garde = [(n, p) for n, p in re.findall(r"\(net (\S+)\s+\(pins ([^)]*)\)\s*\)", txt[a:b])
              if n.strip('"') in nets or n in cablees]
     lignes = ["  (network"] + [f"    (net {n}\n      (pins {' '.join(p.split())})\n    )" for n, p in garde]
@@ -282,8 +282,7 @@ def router(jar, nets):
                   "      (rule (width 200) (clearance 200))\n    )\n  )\n")
     cablage = txt[b:]
     # Verrouille tout le routage existant
-    cablage = re.sub(r"\(wire (\(path [^)]*\))", r"(wire \1 (type protect)", cablage)
-    cablage = re.sub(r"(\(via \"[^\"]+\" [-\d.]+ [-\d.]+)", r"\1 (type protect)", cablage)
+    cablage = cablage.replace("(type route)", "(type protect)")
     txt = txt[:a] + "\n".join(lignes) + cablage
     open(dsn, "w", encoding="utf-8").write(txt)
     env = dict(os.environ, JAVA_TOOL_OPTIONS="-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=9 "
