@@ -59,7 +59,9 @@ Détecteurs de fumée 4 fils : alimenter par AUX 12 V ; la coupure momentanée d
 | Batterie débranchée | Défaut « batterie absente » | ☐ |
 | Ouverture du coffret | Sabotage coffret | ☐ |
 | Débranchement Ethernet / antenne | Défauts réseau / GSM (GSM après 2 min) | ☐ |
-| Blocage logiciel simulé (débogueur) | Redémarrage par chien de garde, relais au repos pendant le reset | ☐ |
+| Blocage logiciel simulé (point d'arrêt, JP102 fermé) | Remise à zéro par le TPL5010 en ≤ 10 s, état restauré (armé reste armé), SMS « Redémarrage centrale - chien de garde externe » | ☐ |
+| Retrait de JP102 | Débogage possible sans remise à zéro ; **refermer avant mise en service** | ☐ |
+| Coupure totale (secteur + batterie) en mode armé | Au retour, la centrale redémarre armée | ☐ |
 | Autonomie | Mesure du courant en veille écran éteint, calcul de l'autonomie | ☐ |
 
 ## 6.6 Normes et limites

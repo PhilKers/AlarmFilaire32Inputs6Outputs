@@ -4453,6 +4453,91 @@
 },
 "ref": "U"
 },
+"TPL5010": {
+"pin_names_offset": 0.508,
+"pin_names_hide": false,
+"pin_numbers_hide": false,
+"units": {
+"0": {
+"graphics": [
+"(rectangle (start -12.7 7.62) (end 10.16 -7.62) (stroke (width 0.254) (type default)) (fill (type background)))"
+],
+"pins": []
+},
+"1": {
+"graphics": [],
+"pins": [
+{
+"type": "power_in",
+"style": "line",
+"x": 0.0,
+"y": 10.16,
+"angle": 270,
+"length": 2.54,
+"hide": false,
+"name": "VDD",
+"number": "1"
+},
+{
+"type": "power_in",
+"style": "line",
+"x": 0.0,
+"y": -10.16,
+"angle": 90,
+"length": 2.54,
+"hide": false,
+"name": "GND",
+"number": "2"
+},
+{
+"type": "input",
+"style": "line",
+"x": -15.24,
+"y": 0.0,
+"angle": 0,
+"length": 2.54,
+"hide": false,
+"name": "DELAY/M_RST",
+"number": "3"
+},
+{
+"type": "input",
+"style": "line",
+"x": 12.7,
+"y": 0.0,
+"angle": 180,
+"length": 2.54,
+"hide": false,
+"name": "DONE",
+"number": "4"
+},
+{
+"type": "output",
+"style": "line",
+"x": 12.7,
+"y": -2.54,
+"angle": 180,
+"length": 2.54,
+"hide": false,
+"name": "WAKE",
+"number": "5"
+},
+{
+"type": "open_collector",
+"style": "line",
+"x": 12.7,
+"y": 2.54,
+"angle": 180,
+"length": 2.54,
+"hide": false,
+"name": "~{RST}",
+"number": "6"
+}
+]
+}
+},
+"ref": "U"
+},
 "USBLC6-2SC6": {
 "pin_names_offset": 0.508,
 "pin_names_hide": true,

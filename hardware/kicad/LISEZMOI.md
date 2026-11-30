@@ -88,6 +88,18 @@ python3 gen_schema.py               # -> schéma KiCad
 /usr/bin/python3 gen_pcb.py         # -> circuit imprimé placé (API Python de KiCad, « pcbnew »)
 /usr/bin/python3 route_auto.py <freerouting.jar>   # -> routage partiel + vias de masse
 ```
+**Modifier le circuit sans perdre le routage** : après une modification de `gen_netlist.py`
+(ajout, retrait ou changement de composant), utilisez la mise à jour incrémentale :
+```bash
+python3 gen_schema.py                                   # schéma (régénéré entièrement)
+/usr/bin/python3 maj_pcb.py --router <freerouting.jar>   # PCB : mise à jour sans toucher au reste
+/usr/bin/python3 verif_pcb.py
+```
+`maj_pcb.py` retire les empreintes supprimées, remplace celles dont le boîtier change, place les
+nouvelles au plus près de leurs voisins sur un emplacement libre, met à jour les équipotentielles,
+efface uniquement les pistes concernées puis les fait re-router par Freerouting, tout le routage
+existant étant verrouillé. C'est ainsi qu'a été intégré le chien de garde TPL5010.
+
 ⚠️ Relancer `gen_schema.py` ou `gen_pcb.py` **écrase** le schéma ou le PCB. Dès que vous commencez à
 modifier ou router dans KiCad, travaillez directement dans KiCad et ne relancez plus les générateurs.
 

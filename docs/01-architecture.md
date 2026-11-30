@@ -47,14 +47,15 @@ flowchart LR
     CORE -->|USART3 + RTS/CTS| LS[TXS0108E<br/>3,3 ↔ 1,8 V] --> GSM[A7670E 4G] --> SIM[micro-SIM]
     B38 --> GSM
     CORE -->|I2C4| INA
-    CORE --- WDG[TPS3823<br/>chien de garde]
+    CORE --- WDG[TPL5010<br/>chien de garde 5 s]
 ```
 
 ## 1.3 Choix techniques et justification
 
 **Un seul microcontrôleur.** Le STM32H743 est suffisamment puissant pour gérer simultanément l'affichage XGA (LTDC + accélérateur DMA2D), la pile TCP/IP et la logique d'alarme. La sûreté de fonctionnement est assurée par :
 - une tâche d'alarme à la plus haute priorité applicative, indépendante de l'IHM ;
-- un chien de garde interne (IWDG) **et** un chien de garde externe (TPS3823) rafraîchis uniquement si les tâches critiques sont vivantes ;
+- un chien de garde interne (IWDG) **et** un chien de garde matériel externe (TPL5010, période 5 s, indépendant du MCU), réarmés uniquement si les tâches critiques sont vivantes ;
+- après tout redémarrage (chien de garde, coupure totale), l'état de l'alarme (armée, alarme en cours, inhibitions, sirène) est **restauré** depuis les registres de secours du RTC, alimentés par la pile CR2032 ;
 - une chaîne de relais **relue** à chaque écriture (sortie série du dernier TPIC6B595 rebouclée sur MISO) ;
 - des relais au repos (sorties coupées, mode contact sec) tant que le logiciel n'a pas démarré (/G des TPIC6B595 tiré au niveau haut).
 

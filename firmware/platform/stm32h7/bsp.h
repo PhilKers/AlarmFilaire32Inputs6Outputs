@@ -41,6 +41,13 @@ uint32_t bsp_rtc_get_unix(void);
 void     bsp_rtc_set_unix(uint32_t t);
 void     bsp_random(uint8_t *buf, unsigned n);
 
-/* Chien de garde externe */
-void     bsp_watchdog_kick(void);
+/* Chien de garde matériel TPL5010 */
+typedef void (*wdg_wake_cb_t)(void);
+void     bsp_watchdog_init(wdg_wake_cb_t on_wake);  /* DONE en sortie, WAKE en interruption */
+void     bsp_watchdog_done(void);                   /* front montant sur DONE (réarmement) */
+
+/* Redémarrage et sauvegarde de l'état (registres de secours du RTC, pile CR2032) */
+reset_cause_t bsp_reset_cause(void);                /* lit puis efface les drapeaux RCC */
+bool     bsp_backup_read(engine_snapshot_t *s);
+void     bsp_backup_write(const engine_snapshot_t *s);
 #endif

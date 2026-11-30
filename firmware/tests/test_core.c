@@ -412,6 +412,61 @@ static void test_log_format(void)
     free(l);
 }
 
+static void test_snapshot(void)
+{
+    puts("sauvegarde / restauration de l'etat (chien de garde)");
+    static alarm_config_t cfg; static alarm_app_t a, b;
+    setup(&a, &cfg);
+    cfg.exit_delay_s = 0; config_seal(&cfg);
+    ms_t t = run(&a, 0, 500);
+    loops[4] = P_ALARM;                          /* zone 5 ouverte -> inhibée par MES forcée */
+    t = run(&a, t, 500);
+    CHECK(alarm_app_arm(&a, "1234", ARM_AWAY, true, t, NULL) == ARM_OK);
+    loops[3] = P_ALARM;                          /* intrusion zone 4 -> sirène */
+    t = run(&a, t, 500);
+    CHECK(a.engine.siren_running);
+    t = run(&a, t, 5000);                         /* 5 s de sirène écoulées sur 20 */
+    engine_snapshot_t s;
+    engine_save(&a.engine, t, &s);
+
+    /* Redémarrage : nouvelle instance, horloge repartie de zéro */
+    g_nev = 0;
+    set_all(P_REST);
+    alarm_app_init(&b, &cfg, &hooks);
+    CHECK(engine_restore(&b.engine, &s, RESET_PIN, 100));
+    CHECK(b.engine.state == SYS_ARMED && b.engine.mode == ARM_AWAY);
+    CHECK(b.engine.active_alarms & ALM_INTRUSION);
+    CHECK(b.engine.alarm_memory & (1u << 3));
+    CHECK(b.engine.bypass & (1u << 4));
+    CHECK(b.engine.siren_running);
+    CHECK(b.engine.siren_until >= 100 + 14000 && b.engine.siren_until <= 100 + 16000);   /* ~15 s restantes */
+    CHECK(has_event(EV_RESTART, RESET_PIN));
+
+    /* Le redémarrage sur chien de garde est notifié ; la mise sous tension ne l'est pas */
+    alarm_event_t ev = { 0 }; ev.type = EV_RESTART; ev.source = RESET_PIN;
+    CHECK(notif_class_of(&ev) == NOTIF_FAULT);
+    ev.source = RESET_POWER_ON;
+    CHECK(notif_class_of(&ev) == 0);
+
+    /* Tempo d'entrée en cours : relancée pour sa durée complète */
+    b.engine.state = SYS_ENTRY_DELAY; b.engine.siren_running = false;
+    engine_save(&b.engine, 200, &s);
+    alarm_app_init(&a, &cfg, &hooks);
+    CHECK(engine_restore(&a.engine, &s, RESET_IWDG, 1000));
+    CHECK(a.engine.state == SYS_ENTRY_DELAY && a.engine.deadline == 1000 + 5000u);
+
+    /* Instantané corrompu : refusé, centrale désarmée */
+    s.mot[2] ^= 1u;
+    alarm_app_init(&a, &cfg, &hooks);
+    CHECK(!engine_restore(&a.engine, &s, RESET_PIN, 0));
+    CHECK(a.engine.state == SYS_DISARMED);
+
+    char l[120];
+    alarm_event_t r = { 1795000000u, EV_RESTART, RESET_PIN, USER_NONE, 0, {0} };
+    event_format(&r, &cfg, l, sizeof l);
+    CHECK(strstr(l, "chien de garde externe") != NULL);
+}
+
 int main(void)
 {
     test_sha256();
@@ -429,6 +484,7 @@ int main(void)
     test_notifier();
     test_power();
     test_log_format();
+    test_snapshot();
     printf("\n%d verifications reussies, %d echecs\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

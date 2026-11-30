@@ -56,7 +56,7 @@ void bsp_power_init(void)
     g.Pin = BOX_TAMPER_PIN; HAL_GPIO_Init(BOX_TAMPER_PORT, &g);
 
     g.Mode = GPIO_MODE_OUTPUT_PP;
-    g.Pin = AUX12_EN_PIN | WDI_PIN;
+    g.Pin = AUX12_EN_PIN;
     HAL_GPIO_Init(GPIOG, &g);
     bsp_aux12_enable(true);
 
@@ -91,7 +91,57 @@ bool bsp_box_tamper_open(void)
     return HAL_GPIO_ReadPin(BOX_TAMPER_PORT, BOX_TAMPER_PIN) == GPIO_PIN_SET;
 }
 
-void bsp_watchdog_kick(void)
+/* ---- Chien de garde matériel TPL5010 ---------------------------------- */
+static wdg_wake_cb_t wake_cb;
+
+void bsp_watchdog_init(wdg_wake_cb_t on_wake)
 {
-    HAL_GPIO_TogglePin(WDI_PORT, WDI_PIN);   /* TPS3823 : toute transition réarme */
+    GPIO_InitTypeDef g = { 0 };
+    __HAL_RCC_GPIOG_CLK_ENABLE();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    HAL_GPIO_WritePin(WDG_DONE_PORT, WDG_DONE_PIN, GPIO_PIN_RESET);
+    g.Pin = WDG_DONE_PIN;
+    g.Mode = GPIO_MODE_OUTPUT_PP;
+    g.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(WDG_DONE_PORT, &g);
+
+    wake_cb = on_wake;
+    g.Pin = WDG_WAKE_PIN;
+    g.Mode = GPIO_MODE_IT_RISING;
+    g.Pull = GPIO_PULLDOWN;
+    HAL_GPIO_Init(WDG_WAKE_PORT, &g);
+    /* Priorité compatible avec les appels FreeRTOS « FromISR » */
+    HAL_NVIC_SetPriority(WDG_WAKE_IRQn, 6, 0);
+    HAL_NVIC_EnableIRQ(WDG_WAKE_IRQn);
+}
+
+void bsp_watchdog_done(void)
+{
+    /* Le TPL5010 reconnaît un front montant sur DONE (impulsion ≥ 100 ns) */
+    HAL_GPIO_WritePin(WDG_DONE_PORT, WDG_DONE_PIN, GPIO_PIN_SET);
+    for (volatile int i = 0; i < 100; i++) { }
+    HAL_GPIO_WritePin(WDG_DONE_PORT, WDG_DONE_PIN, GPIO_PIN_RESET);
+}
+
+void EXTI15_10_IRQHandler(void)
+{
+    HAL_GPIO_EXTI_IRQHandler(WDG_WAKE_PIN);
+}
+
+void HAL_GPIO_EXTI_Callback(uint16_t pin)
+{
+    if (pin == WDG_WAKE_PIN && wake_cb) wake_cb();
+}
+
+/* ---- Cause du redémarrage ------------------------------------------------ */
+reset_cause_t bsp_reset_cause(void)
+{
+    reset_cause_t c;
+    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST))        c = RESET_POWER_ON;
+    else if (__HAL_RCC_GET_FLAG(RCC_FLAG_BORRST))   c = RESET_BROWNOUT;
+    else if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDG1RST)) c = RESET_IWDG;
+    else if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST))   c = RESET_SOFTWARE;
+    else                                            c = RESET_PIN;     /* TPL5010 ou bouton RESET */
+    __HAL_RCC_CLEAR_RESET_FLAGS();
+    return c;
 }

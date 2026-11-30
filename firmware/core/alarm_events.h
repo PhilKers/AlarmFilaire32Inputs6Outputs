@@ -36,8 +36,18 @@ typedef enum {
     EV_OUTPUT_ON,           /**< Commande manuelle de sortie               */
     EV_OUTPUT_OFF,
     EV_CONFIG_CHANGED,
+    EV_RESTART,             /**< Redémarrage (source = reset_cause_t), état restauré */
     EV_COUNT
 } event_type_t;
+
+/** Cause d'un redémarrage (source de EV_RESTART). */
+typedef enum {
+    RESET_POWER_ON = 0,     /**< Mise sous tension                         */
+    RESET_PIN,              /**< Broche NRST : chien de garde TPL5010 ou bouton */
+    RESET_IWDG,             /**< Chien de garde interne du MCU             */
+    RESET_SOFTWARE,         /**< Redémarrage logiciel (mise à jour…)       */
+    RESET_BROWNOUT          /**< Baisse de tension (BOR)                   */
+} reset_cause_t;
 
 #define SRC_NONE    0xFFu
 #define SRC_BOX     0xFEu   /**< Autoprotection du coffret             */

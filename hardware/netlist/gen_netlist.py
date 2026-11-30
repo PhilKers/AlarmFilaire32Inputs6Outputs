@@ -319,7 +319,7 @@ mcu = {
     "PD4": "MUX_S0", "PD5": "MUX_S1", "PD6": "MUX_S2", "PD7": "MUX_S3",
     # Surveillance
     "PA4": "ADC_VIN", "PA0": "ADC_5V", "PC0": "ADC_AUX12", "PF10": "ADC_OUT12",
-    "PA15": "AC_OK", "PB15": "BAT_LOW", "PG9": "BOX_TAMPER", "PG6": "AUX12_EN", "PG7": "WDI",
+    "PA15": "AC_OK", "PB15": "BAT_LOW", "PG9": "BOX_TAMPER", "PG6": "AUX12_EN", "PG7": "WDG_DONE", "PB12": "WDG_WAKE",
     # Relais (SPI1)
     "PA5": "RLY_SCK_3V", "PB5": "RLY_MOSI_3V", "PA6": "RLY_MISO", "PG14": "RLY_RCK_3V", "PG3": "RLY_OE_3V",
     # Écran
@@ -345,7 +345,7 @@ dq = ["PD14", "PD15", "PD0", "PD1", "PE7", "PE8", "PE9", "PE10", "PE11", "PE12",
 for i, p in enumerate(dq):
     mcu[p] = f"SDR_DQ{i}"
 U_MCU = B.ajoute("U", "STM32H743BIT6", "STM32H743BIT6", "LQFP208_28X28", "MCU Cortex-M7 480 MHz 2 Mo Flash",
-                 mcu, base="STM32H743BITx", nc=["PB12", "PD3", "PG2", "PC2_C", "PC3_C"])
+                 mcu, base="STM32H743BITx", nc=["PD3", "PG2", "PC2_C", "PC3_C"])
 B.decouple("P3V3", 16)                                   # un 100 nF par broche VDD
 B.C("4.7uF", "P3V3", "GND", "C0805"); B.C("4.7uF", "P3V3", "GND", "C0805")
 B.C("2.2uF", "VCAP", "GND", "C0603"); B.C("2.2uF", "VCAP", "GND", "C0603")   # 2 broches VCAP
@@ -366,10 +366,12 @@ B.C("100nF", "NRST", "GND")
 B.ajoute("SW", "SW_PUSH", "RESET", "SW_SMD_6X3_5", "Bouton RESET", ["NRST", "GND"])
 B.R("10k", "BOOT0", "GND")
 B.ajoute("JP", "JUMPER2", "BOOT0", "PINHEAD_1X2_2MM54", "Cavalier BOOT0 (DFU)", ["BOOT0", "P3V3"])
-B.ajoute("U", "TPS3823-33DBV", "TPS3823-33DBVR", "SOT23_5", "Superviseur + chien de garde (1,6 s)",
-         {"RESET": "WDG_RST", "GND": "GND", "WDI": "WDI", "VDD": "P3V3"}, base="TPS3823-33DBV", nc=["MR"])
+# Chien de garde matériel TPL5010 : impulsion WAKE toutes les 5 s, le MCU doit répondre par un front
+# montant sur DONE avant l'impulsion suivante, sinon RSTn (drain ouvert) remet le MCU à zéro (320 ms).
+B.ajoute("U", "TPL5010", "TPL5010DDCR", "SOT23_6", "Chien de garde matériel 5 s (WAKE / DONE / RSTn)",
+         {"VDD": "P3V3", "GND": "GND", "DELAY/M_RST": "WDG_DELAY", "DONE": "WDG_DONE", "WAKE": "WDG_WAKE",
+          "RST": "WDG_RSTN"}, base="TPL5010")
 B.decouple("P3V3")
-B.D("SCHOTTKY", "BAT54J", "WDG_RST", "NRST", "SOD323", "Schottky : la sortie push-pull du TPS3823 ne peut que tirer NRST à 0")
 # Connecteur SWD
 B.ajoute("J", "SWD10", "SWD", "HDR_2X5_1MM27", "Connecteur ARM Cortex Debug 10 points",
          {"VTREF": "P3V3", "SWDIO/TMS": "SWDIO", "#3": "GND", "#5": "GND", "SWCLK/TCK": "SWCLK",
@@ -388,6 +390,12 @@ B.C("1uF", "USB_VBUS", "GND")
 B.connecteur("J", "HDR_1X3_2MM54", "Console USART1 : 1 TX, 2 RX, 3 GND", ["DBG_TX", "DBG_RX", "GND"], "CONSOLE")
 B.connecteur("J", "HDR_1X4_2MM54", "Extension I2C4 : 1 3V3, 2 SCL, 3 SDA, 4 GND", ["P3V3", "I2C4_SCL", "I2C4_SDA", "GND"], "EXT_I2C")
 B.R("2.2k", "I2C4_SCL", "P3V3"); B.R("2.2k", "I2C4_SDA", "P3V3")
+# Composants du chien de garde (ajoutés en fin de feuillet pour conserver les repères existants)
+B.R("8.87k", "WDG_DELAY", "GND", desc="Période du chien de garde 8,87 kΩ 1 % -> 5,0 s (TPL5010, éq. 1)")
+B.R("100k", "WDG_RSTN", "P3V3", desc="Tirage de la sortie drain ouvert RSTn du TPL5010")
+B.R("100k", "WDG_DONE", "GND", desc="DONE maintenu bas pendant la remise à zéro du MCU")
+B.ajoute("JP", "JUMPER2", "WDG_ON", "PINHEAD_1X2_2MM54",
+         "Cavalier chien de garde : fermé = actif, ouvert pour le débogage", ["WDG_RSTN", "NRST"])
 
 # ---------------------------------------------------------------------------
 # Feuillet 3 — Mémoires

@@ -19,7 +19,7 @@ Les composants passifs génériques (résistances 0603 1 %, condensateurs X7R/X5
 | U8 | LM5176PWPR + 4 × IRF7403 | Buck-boost 12 V rétroéclairage (valeurs à valider par WEBENCH) | 1 |
 | U9 | TPS22918DBVR | Interrupteur de charge 3V3_LCD | 1 |
 | MCU | **STM32H743BIT6** | Cortex-M7 480 MHz, LQFP208 | 1 |
-| U10 | TPS3823-33DBVR + BAT54J | Superviseur + chien de garde (Schottky vers NRST) | 1 |
+| U10 | TPL5010DDCR + 8,87 kΩ 1 % + 2 × 100 kΩ + cavalier | Chien de garde matériel 5 s (WAKE / DONE / RSTn) | 1 |
 | U11 | USBLC6-2SC6 | ESD USB | 1 |
 | U12 | IS42S32800J-6TLI | SDRAM 32 Mo, 32 bits | 1 |
 | U13 | W25Q128JVSIQ | Flash QSPI 16 Mo | 1 |

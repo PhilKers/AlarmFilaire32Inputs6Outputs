@@ -69,6 +69,12 @@ int event_format(const alarm_event_t *ev, const void *cfgv, char *out, size_t le
     case EV_FAULT_ON: case EV_FAULT_OFF:
         extra = fault_label((fault_t)ev->source);
         break;
+    case EV_RESTART: {
+        static const char *const causes[] = { "mise sous tension", "chien de garde externe / bouton reset",
+                                              "chien de garde interne", "logiciel", "baisse de tension" };
+        extra = ev->source < 5 ? causes[ev->source] : "?";
+        break;
+    }
     case EV_OUTPUT_ON: case EV_OUTPUT_OFF:
         if (ev->source < NB_OUTPUTS && cfg) extra = cfg->outputs[ev->source].name;
         break;

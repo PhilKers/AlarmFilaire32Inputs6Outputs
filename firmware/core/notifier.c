@@ -16,6 +16,9 @@ uint16_t notif_class_of(const alarm_event_t *ev)
     case EV_ALARM_TECHNICAL: return NOTIF_TECHNICAL;
     case EV_ARMED_AWAY: case EV_ARMED_STAY: case EV_DISARMED:
         return NOTIF_ARMING;
+    case EV_RESTART:
+        /* Redémarrage anormal (chien de garde, BOR…) : signalé comme un défaut */
+        return ev->source == RESET_POWER_ON ? 0 : NOTIF_FAULT;
     case EV_FAULT_ON: case EV_FAULT_OFF:
         /* Les défauts de communication ne sont pas notifiés par… la communication */
         if (ev->source == FAULT_GSM || ev->source == FAULT_ETH || ev->source == FAULT_RTC)

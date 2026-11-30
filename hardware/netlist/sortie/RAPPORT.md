@@ -1,8 +1,8 @@
 # Rapport de génération de la netlist
 
-- Composants : **587** (BT 1, C 170, D 96, F 16, FB 3, J 31, JP 1, K 18, L 4, Q 9, R 192, SW 1, TP 14, U 28, X 3)
-- Broches : **2166** dont 2063 connectées et 103 déclarées non connectées
-- Équipotentielles : **466**
+- Composants : **590** (BT 1, C 170, D 95, F 16, FB 3, J 31, JP 2, K 18, L 4, Q 9, R 195, SW 1, TP 14, U 28, X 3)
+- Broches : **2173** dont 2072 connectées et 101 déclarées non connectées
+- Équipotentielles : **468**
 - Contrôles : noms de broches vérifiés, aucune broche oubliée, aucune double affectation
 
 ## Équipotentielles à une seule broche
@@ -40,6 +40,7 @@ Normal pour les points de test ; à examiner sinon.
 - **TLV75533PDBV** : KiCad kicad-symbols (hérite de TLV70012_SOT23-5)
 - **TPD4E05U06DQA** : KiCad kicad-symbols (hérite de TPD4EUSB30)
 - **TPIC6B595** : github.com/Digi-Key/digikey-kicad-library (dk_Logic-Shift-Registers)
+- **TPL5010** : KiCad kicad-symbols (Timer/TPL5010) ; fonctionnement d'après la datasheet TI SNAS651A
 - **TPS22918DBV** : github.com/mibs510/OpenXTCM5-Head-Unit, recoupé avec yyewolf/lte-gateway
 - **TPS3823-33DBV** : KiCad kicad-symbols
 - **TPS62130** : KiCad kicad-symbols

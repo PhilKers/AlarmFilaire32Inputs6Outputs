@@ -321,3 +321,52 @@ const char *engine_state_label(const alarm_engine_t *e)
     }
     return "?";
 }
+
+/* ------------------------------------------------------------------------ */
+/* Sauvegarde / restauration                                                */
+/* ------------------------------------------------------------------------ */
+#define SNAP_MAGIC 0xA1A5u
+
+static uint32_t snap_crc(const engine_snapshot_t *s)
+{
+    /* CRC-32 des 7 premiers mots (même polynôme que la configuration) */
+    return crc32_compute(s->mot, 7 * sizeof(uint32_t));
+}
+
+void engine_save(const alarm_engine_t *e, ms_t now, engine_snapshot_t *s)
+{
+    uint32_t rest = 0;
+    if (e->siren_running && !time_reached(now, e->siren_until))
+        rest = (e->siren_until - now + 999u) / 1000u;
+    memset(s, 0, sizeof *s);
+    s->mot[0] = ((uint32_t)SNAP_MAGIC << 16) | ((uint32_t)e->state << 8) | (uint32_t)e->mode;
+    s->mot[1] = ((uint32_t)e->active_alarms << 24) | ((uint32_t)e->entry_zone << 16) |
+                (e->siren_running ? 0x8000u : 0u) | (rest & 0x7FFFu);
+    s->mot[2] = e->alarm_memory;
+    s->mot[3] = e->bypass;
+    s->mot[4] = e->auto_bypass;
+    s->mot[7] = snap_crc(s);
+}
+
+bool engine_restore(alarm_engine_t *e, const engine_snapshot_t *s, reset_cause_t cause, ms_t now)
+{
+    bool ok = (s->mot[0] >> 16) == SNAP_MAGIC && s->mot[7] == snap_crc(s) &&
+              ((s->mot[0] >> 8) & 0xFFu) <= SYS_ENTRY_DELAY && (s->mot[0] & 0xFFu) <= ARM_STAY;
+    if (ok) {
+        e->state         = (sys_state_t)((s->mot[0] >> 8) & 0xFFu);
+        e->mode          = (arm_mode_t)(s->mot[0] & 0xFFu);
+        e->active_alarms = (uint8_t)(s->mot[1] >> 24);
+        e->entry_zone    = (uint8_t)(s->mot[1] >> 16);
+        e->alarm_memory  = s->mot[2];
+        e->bypass        = s->mot[3];
+        e->auto_bypass   = s->mot[4];
+        if (e->state == SYS_EXIT_DELAY)
+            e->deadline = now + (ms_t)e->cfg->exit_delay_s * 1000u;
+        else if (e->state == SYS_ENTRY_DELAY)
+            e->deadline = now + (ms_t)e->cfg->entry_delay_s * 1000u;
+        e->siren_running = (s->mot[1] & 0x8000u) != 0 && (s->mot[1] & 0x7FFFu) != 0;
+        if (e->siren_running) e->siren_until = now + (s->mot[1] & 0x7FFFu) * 1000u;
+    }
+    emit(e, EV_RESTART, (uint8_t)cause, USER_NONE, ORIGIN_SYSTEM);
+    return ok;
+}

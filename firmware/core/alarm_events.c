@@ -35,6 +35,7 @@ const char *event_label(event_type_t t)
         [EV_OUTPUT_ON]       = "Sortie activee",
         [EV_OUTPUT_OFF]      = "Sortie desactivee",
         [EV_CONFIG_CHANGED]  = "Configuration modifiee",
+        [EV_RESTART]         = "Redemarrage centrale",
     };
     if ((unsigned)t >= EV_COUNT || lbl[t] == 0) return "?";
     return lbl[t];

@@ -14,7 +14,7 @@
  *  modem         3    évén.     SMS, appels, DTMF, réseau mobile
  *  net           3    évén.     HTTP/JSON, SNTP
  *  ui            2    5-20 ms   LVGL + tactile
- *  supervisor    7    500 ms    chien de garde (contrôle de vie des tâches)
+ *  supervisor    7    500 ms    chiens de garde : IWDG interne + TPL5010 externe (WAKE / DONE, 5 s)
  */
 #include "app_main.h"
 #include "bsp.h"
@@ -89,6 +89,21 @@ void bsp_rtc_set_unix(uint32_t ts)
     HAL_RTC_SetDate(&hrtc, &dt, RTC_FORMAT_BIN);
 }
 
+/* ---- Sauvegarde de l'état dans les registres de secours du RTC ---------
+ * Domaine de sauvegarde alimenté par la pile CR2032 : l'état d'armement et
+ * les alarmes survivent à un redémarrage par chien de garde ET à une coupure
+ * totale d'alimentation. Registres DR0..DR7. */
+bool bsp_backup_read(engine_snapshot_t *s)
+{
+    for (uint32_t i = 0; i < 8; i++) s->mot[i] = HAL_RTCEx_BKUPRead(&hrtc, RTC_BKP_DR0 + i);
+    return true;    /* la validité (magic + CRC) est vérifiée par engine_restore() */
+}
+
+void bsp_backup_write(const engine_snapshot_t *s)
+{
+    for (uint32_t i = 0; i < 8; i++) HAL_RTCEx_BKUPWrite(&hrtc, RTC_BKP_DR0 + i, s->mot[i]);
+}
+
 void bsp_random(uint8_t *buf, unsigned n)
 {
     for (unsigned i = 0; i < n; i += 4) {
@@ -159,6 +174,16 @@ static void alarm_task(void *arg)
             engine_set_fault(&g_app.engine, FAULT_RELAY_CHAIN, chain_err >= 3, now);
             core_unlock();
         }
+        /* Sauvegarde de l'état (seulement s'il a changé) */
+        static engine_snapshot_t snap_prec;
+        engine_snapshot_t snap;
+        core_lock();
+        engine_save(&g_app.engine, now, &snap);
+        core_unlock();
+        if (memcmp(&snap, &snap_prec, sizeof snap) != 0) {
+            bsp_backup_write(&snap);
+            snap_prec = snap;
+        }
         alive_bits |= ALIVE_ALARM;
     }
 }
@@ -194,22 +219,40 @@ static void power_task(void *arg)
     }
 }
 
+static TaskHandle_t superv_handle;
+
+/* Interruption WAKE du TPL5010 (toutes les 5 s) : réveille la supervision */
+static void wdg_wake_isr(void)
+{
+    BaseType_t w = pdFALSE;
+    vTaskNotifyGiveFromISR(superv_handle, &w);
+    portYIELD_FROM_ISR(w);
+}
+
+/*
+ * Supervision :
+ *  - toutes les 500 ms : si les tâches critiques (alarm, power) ont signalé leur
+ *    activité depuis moins de 3 s, l'IWDG interne est rafraîchi ;
+ *  - à chaque impulsion WAKE du TPL5010 (5 s) : même condition, et la réponse
+ *    DONE est envoyée. Sans réponse, le TPL5010 remet le MCU à zéro ; l'état
+ *    de l'alarme est ensuite restauré depuis les registres de secours.
+ */
 static void supervisor_task(void *arg)
 {
     (void)arg;
+    superv_handle = xTaskGetCurrentTaskHandle();
     TickType_t last_ok = xTaskGetTickCount();
+    bsp_watchdog_init(wdg_wake_isr);
+    bsp_watchdog_done();                       /* valide le premier intervalle */
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(500));
+        uint32_t wake = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
         if ((alive_bits & ALIVE_ALL) == ALIVE_ALL) {
             alive_bits = 0;
             last_ok = xTaskGetTickCount();
         }
-        /* Rafraîchit les chiens de garde tant que les tâches critiques vivent
-         * (tolérance 3 s pour la tâche power qui accède à la carte SD) */
-        if (xTaskGetTickCount() - last_ok < pdMS_TO_TICKS(3000)) {
-            HAL_IWDG_Refresh(&hiwdg1);
-            bsp_watchdog_kick();
-        }
+        bool vivant = (xTaskGetTickCount() - last_ok) < pdMS_TO_TICKS(3000);
+        if (vivant) HAL_IWDG_Refresh(&hiwdg1);
+        if (wake && vivant) bsp_watchdog_done();
     }
 }
 
@@ -236,6 +279,13 @@ void app_start(void)
 
     app_hooks_t h = { bsp_rtc_get_unix, hook_voice, hook_persist, NULL };
     alarm_app_init(&g_app, &g_cfg, &h);
+
+    /* Reprise après redémarrage : état d'armement, alarmes, inhibitions, sirène.
+     * EV_RESTART est journalisé, et notifié par SMS si la cause est anormale. */
+    engine_snapshot_t snap;
+    reset_cause_t cause = bsp_reset_cause();
+    bsp_backup_read(&snap);
+    engine_restore(&g_app.engine, &snap, cause, 0);
     engine_set_fault(&g_app.engine, FAULT_RTC, true, 0);   /* jusqu'à la 1re synchro SNTP */
 
     xTaskCreate(supervisor_task, "superv", 256,  NULL, 7, NULL);

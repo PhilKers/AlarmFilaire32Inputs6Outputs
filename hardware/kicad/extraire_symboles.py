@@ -24,6 +24,7 @@ SOURCES = {   # nom dans le schéma : (fichier, symbole)
     "INA226": ("Sensor_Energy/INA226", None),
     "MAX98357A": ("Audio/MAX98357A", None),
     "TPS3823-33DBV": ("Power_Supervisor/TPS3823-xxDBV", None),
+    "TPL5010": ("Timer/TPL5010", None),
     "USBLC6-2SC6": ("Power_Protection/USBLC6-2P6", None),
     "TPD4E05U06DQA": ("Power_Protection/TPD4EUSB30", None),
     "ESDA6V1-5SC6": ("Power_Protection/ESDA6V1-5SC6", None),

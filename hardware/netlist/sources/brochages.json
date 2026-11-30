@@ -787,6 +787,14 @@
    "8": "~SRCLR",
    "9": "~G"
   },
+  "TPL5010": {
+   "1": "VDD",
+   "2": "GND",
+   "3": "DELAY/M_RST",
+   "4": "DONE",
+   "5": "WAKE",
+   "6": "~{RST}"
+  },
   "TPS22918DBV": {
    "1": "VIN",
    "2": "GND",
@@ -910,6 +918,7 @@
   "TLV75533PDBV": "KiCad kicad-symbols (hérite de TLV70012_SOT23-5)",
   "TPD4E05U06DQA": "KiCad kicad-symbols (hérite de TPD4EUSB30)",
   "TPIC6B595": "github.com/Digi-Key/digikey-kicad-library (dk_Logic-Shift-Registers)",
+  "TPL5010": "KiCad kicad-symbols (Timer/TPL5010) ; fonctionnement d'après la datasheet TI SNAS651A",
   "TPS22918DBV": "github.com/mibs510/OpenXTCM5-Head-Unit, recoupé avec yyewolf/lte-gateway",
   "TPS3823-33DBV": "KiCad kicad-symbols",
   "TPS62130": "KiCad kicad-symbols",

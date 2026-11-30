@@ -17,7 +17,7 @@ flowchart TB
         T4[net_task] --> NA[net_api<br/>HTTP/JSON, SNTP]
         T5[ui_task] --> UI[ui_main<br/>LVGL]
         T6[audio_task] --> AU[bsp_audio<br/>WAV → SAI]
-        T7[supervisor 500 ms] --> WD[IWDG + TPS3823]
+        T7[supervisor 500 ms] --> WD[IWDG + TPL5010]
     end
     subgraph NOYAU["Noyau portable (core/)"]
         APP[alarm_app] --> ZI[zone_input<br/>classification, anti-rebond]
@@ -106,7 +106,7 @@ Le test unitaire `test_mode_switch` vérifie qu'à aucun moment K_VSEL ne bascul
 
 | Tâche | Priorité | Période | Pile | Rôle |
 |---|---|---|---|---|
-| supervisor | 7 | 500 ms | 1 Ko | Rafraîchit IWDG + TPS3823 si alarm et power sont vivantes |
+| supervisor | 7 | 500 ms + WAKE | 1 Ko | Rafraîchit l'IWDG ; répond DONE à chaque WAKE du TPL5010 (5 s) si alarm et power sont vivantes |
 | alarm | 6 | 10 ms | 4 Ko | Acquisition des 32 boucles, autoprotection, moteur, relais (+ relecture) |
 | power | 4 | 1 s | 4 Ko | INA226, rails, liaison Ethernet, écriture du journal sur microSD |
 | audio | 4 | évén. | 4 Ko | Lecture des fragments WAV, DMA double tampon |
@@ -115,6 +115,24 @@ Le test unitaire `test_mode_switch` vérifie qu'à aucun moment K_VSEL ne bascul
 | ui | 2 | 5-20 ms | 16 Ko | LVGL + tactile ; seule tâche autorisée à appeler LVGL |
 
 L'accès au noyau est protégé par un mutex récursif (`core_lock` / `core_unlock`). Les traitements longs (SD, modem, réseau) sont faits **hors** verrou.
+
+## 5.5 bis Chiens de garde et reprise d'état
+
+| Niveau | Élément | Période | Condition de réarmement |
+|---|---|---|---|
+| 1 | IWDG interne du STM32 | ≈ 4 s | supervision toutes les 500 ms, tâches alarm et power vues vivantes depuis < 3 s |
+| 2 | **TPL5010 externe** | **5 s** | à chaque impulsion WAKE (interruption PB12), même condition → front montant sur DONE (PG7) |
+
+Le TPL5010 a sa propre base de temps : il remet le MCU à zéro même si l'horloge du MCU, ses
+interruptions ou l'IWDG sont en défaut. Au démarrage, une impulsion DONE valide le premier intervalle.
+
+**Reprise d'état** (`engine_save` / `engine_restore`, testé sur PC) : à chaque changement, l'état est
+écrit dans 8 registres de secours du RTC (domaine alimenté par la pile CR2032) avec un CRC. Au
+démarrage, il est restauré : armé total/partiel, alarmes actives, mémoire, inhibitions, sirène relancée
+pour sa durée restante ; une temporisation d'entrée ou de sortie en cours est relancée pour sa durée
+complète. L'événement « Redémarrage centrale » est journalisé avec sa cause (mise sous tension, chien de
+garde externe, IWDG, logiciel, baisse de tension) et **notifié par SMS** si la cause n'est pas une mise
+sous tension normale.
 
 ## 5.6 Commandes à distance
 

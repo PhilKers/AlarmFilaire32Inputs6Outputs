@@ -77,8 +77,14 @@
 #define BOX_TAMPER_PIN      GPIO_PIN_9
 #define AUX12_EN_PORT       GPIOG           /* Coupure +12 V détecteurs     */
 #define AUX12_EN_PIN        GPIO_PIN_6
-#define WDI_PORT            GPIOG           /* Chien de garde TPS3823       */
-#define WDI_PIN             GPIO_PIN_7
+/* Chien de garde matériel TPL5010 (période 5 s, résistance 8,87 kΩ) :
+ * WAKE monte toutes les 5 s ; le MCU doit produire un front montant sur DONE
+ * avant l'impulsion suivante, sinon RSTn remet le MCU à zéro (320 ms). */
+#define WDG_DONE_PORT       GPIOG           /* DONE : front montant = réarmement */
+#define WDG_DONE_PIN        GPIO_PIN_7
+#define WDG_WAKE_PORT       GPIOB           /* WAKE : EXTI12, front montant      */
+#define WDG_WAKE_PIN        GPIO_PIN_12
+#define WDG_WAKE_IRQn       EXTI15_10_IRQn
 
 /* --- Ponts diviseurs (rapport de mesure) -------------------------------- */
 #define DIV_VZONE           2u      /* 10k / 10k          */

@@ -93,9 +93,9 @@ pour l'architecture.
      BT1 CR2032 ─┐        │                                       │
      +3V3 ───────┴─ D3 BAT54C ── VBAT (100 nF)                    │
                           │                                       │
-     U10 TPS3823-33 ─BAT54J┤ NRST  (100 nF, bouton RESET SW1)      │
-        WDI ← PG7         │                                       │
-        MR  ← SW1         │                                       │
+     U10 TPL5010 RSTn ─JP──┤ NRST  (100 nF, bouton RESET SW1)      │
+        WAKE → PB12 (EXTI)│                                       │
+        DONE ← PG7        │                                       │
                           │                                       │
      R 10 kΩ ─ GND ───────┤ BOOT0 (cavalier JP1 vers 3V3 = DFU)   │
                           │                                       │
@@ -107,7 +107,28 @@ pour l'architecture.
    * valeurs à ajuster selon la capacité de charge (CL) du quartz choisi.
 ```
 
-- Le TPS3823-33 a une sortie push-pull : une diode Schottky BAT54J (cathode côté TPS3823, anode côté NRST) lui permet seulement de tirer NRST à 0, sans entrer en conflit avec le reset interne du MCU. WDI doit être rafraîchi toutes les < 1,6 s.
+**Chien de garde matériel — TPL5010 (TI, SOT-23-6)**, indépendant du MCU et de son horloge :
+
+```
+        +3V3 ── VDD (1) ── 100 nF ── GND
+                DELAY/M_RST (3) ── R 8,87 kΩ 1 % ── GND      période tIP ≈ 5,0 s
+   PB12 ◄────── WAKE (5)        impulsion de 20 ms toutes les 5 s (interruption)
+   PG7  ──────► DONE (4) ── R 100 kΩ ── GND   front montant = réarmement
+                RSTn (6) ── R 100 kΩ ── +3V3
+                      └──── JP102 (cavalier, fermé = actif) ──── NRST
+```
+
+- Fonctionnement (datasheet TI SNAS651A) : toutes les 5 s, WAKE monte ; le firmware doit produire un front
+  montant sur DONE **au moins 20 ms avant l'impulsion WAKE suivante**. Sinon RSTn (drain ouvert) force NRST
+  à 0 pendant 320 ms : le MCU redémarre, quelle que soit la cause du blocage (boucle infinie, horloge
+  arrêtée, corruption mémoire, interruption bloquée).
+- Période : R_EXT = 8,87 kΩ 1 % (série E96) → 5,01 s d'après l'équation 1 de la datasheet
+  (coefficients a = 0,2253, b = −20,7654, c = 570,5679). Pour 10 s : 11,3 kΩ ; pour 2 s : 6,81 kΩ.
+- Sortie drain ouvert : raccordement direct à NRST, sans diode (compatible avec le reset interne du MCU).
+- **JP102** : à ouvrir pendant le débogage (un MCU arrêté sur un point d'arrêt serait sinon remis à zéro
+  toutes les 5 s) ; **à refermer en exploitation**.
+- La surveillance de tension (ex-TPS3823) est assurée par le BOR interne du STM32 : régler l'option byte
+  BOR au niveau 3 (≈ 2,9 V).
 - Horloges : HSE 25 MHz → PLL1 480 MHz (CPU) ; PLL2R 200 MHz → FMC (SDCLK 100 MHz) ; PLL3R → LTDC 65 MHz ; PLL1Q → SDMMC 100 MHz.
 
 ---

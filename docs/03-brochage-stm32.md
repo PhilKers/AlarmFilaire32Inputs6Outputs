@@ -105,7 +105,8 @@ alternée (AF) sont ceux du datasheet STM32H743 (DS12110).
 | BAT_LOW (contact PSC) | PB15 | GPIO entrée |
 | Autoprotection coffret | PG9 | GPIO entrée |
 | AUX12_EN | PG6 | GPIO sortie |
-| WDI (chien de garde externe) | PG7 | GPIO sortie |
+| WDG_DONE (réarmement TPL5010, front montant) | PG7 | GPIO sortie |
+| WDG_WAKE (impulsion TPL5010 toutes les 5 s) | PB12 | GPIO entrée, EXTI12 front montant |
 
 ## Sorties relais — SPI1 (AF5)
 
@@ -127,7 +128,7 @@ alternée (AF) sont ceux du datasheet STM32H743 (DS12110).
 ## Broches libres (réserve)
 
 Toutes les broches des ports F, G, H, I, J, K sont utilisées. Restent libres :
-**PB12**, **PD3**, **PG2** (FMC A12, inutile pour cette SDRAM), et **PC2_C / PC3_C** (selon le boîtier, ces broches existent en variante
+**PD3**, **PG2** (FMC A12, inutile pour cette SDRAM), et **PC2_C / PC3_C** (selon le boîtier, ces broches existent en variante
 analogique `PC2_C / PC3_C` : à vérifier dans CubeMX avant de les employer).
 Le bus I2C4 est aussi ramené sur un connecteur d'extension J30 (3V3, GND, SCL,
 SDA) pour un futur clavier déporté ou lecteur de badges.

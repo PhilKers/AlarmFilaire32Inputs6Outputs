@@ -100,4 +100,29 @@ bool engine_zone_included(const alarm_engine_t *e, unsigned zone);
 uint32_t engine_delay_remaining_s(const alarm_engine_t *e, ms_t now);
 
 const char *engine_state_label(const alarm_engine_t *e);
+
+/* ------------------------------------------------------------------------ */
+/* Sauvegarde de l'état (reprise après chien de garde ou coupure totale)    */
+/* ------------------------------------------------------------------------ */
+/**
+ * Instantané de l'état d'armement et des alarmes, 8 mots de 32 bits : il tient
+ * dans les registres de secours du RTC (alimentés par la pile CR2032).
+ */
+typedef struct {
+    uint32_t mot[8];
+} engine_snapshot_t;
+
+/** Construit l'instantané (avec CRC). */
+void engine_save(const alarm_engine_t *e, ms_t now, engine_snapshot_t *s);
+
+/**
+ * Restaure un instantané valide après un redémarrage :
+ *  - désarmé / armé : état identique ;
+ *  - temporisation de sortie ou d'entrée : relancée pour sa durée complète ;
+ *  - alarmes actives, mémoire, inhibitions : conservées ;
+ *  - sirène en cours : relancée pour la durée qu'il lui restait.
+ * Émet EV_RESTART (source = cause). Retourne false si l'instantané est invalide
+ * (aucune modification, EV_RESTART émis quand même).
+ */
+bool engine_restore(alarm_engine_t *e, const engine_snapshot_t *s, reset_cause_t cause, ms_t now);
 #endif
