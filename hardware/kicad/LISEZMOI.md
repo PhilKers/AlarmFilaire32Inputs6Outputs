@@ -48,7 +48,7 @@ nom sont reliées sur tous les feuillets. Une croix bleue marque une broche volo
 - **250 vias de masse** posées automatiquement (pastille CMS → plan), chacune contrôlée avant pose ;
 - DRC KiCad : **aucune violation** (hors chevelu et avertissements de sérigraphie).
 
-**Reste à router à la main (826 liaisons en chevelu)** — volontairement, car un autorouteur les
+**Reste à router à la main (824 liaisons en chevelu)** — volontairement, car un autorouteur les
 traiterait mal :
 1. **alimentations** (VIN, P5V, P3V3, P3V3A, VZONE, P3V8_GSM, P12V_*, VBAT…) en pistes larges ou
    zones de cuivre (un plan 3,3 V peut être ajouté sur In2.Cu sous le MCU) ;
@@ -56,7 +56,7 @@ traiterait mal :
 3. **SDRAM ↔ MCU** (FMC, ~ 60 liaisons, longueurs appariées ± 5 mm), **LVDS** (paires 100 Ω),
    **RMII Ethernet**, quartz, USB, QSPI, microSD ;
 4. **antenne 4G** (piste 50 Ω coplanaire) et carte SIM ;
-5. **150 pastilles de masse** des zones denses (broches VSS du MCU, condensateurs serrés) : une via
+5. **146 pastilles de masse** des zones denses (broches VSS du MCU, condensateurs serrés) : une via
    chacune (touche V dans KiCad).
 
 Le style de Freerouting (diagonales, bus parallèles) est fonctionnel mais perfectible : n'hésitez
@@ -77,8 +77,8 @@ pas à reprendre des pistes. Pour recommencer : `/usr/bin/python3 route_auto.py 
 python3 verif_schema.py           # schéma relu par KiCad == netlist de référence (broche par broche)
 /usr/bin/python3 verif_pcb.py     # PCB : net de chaque pastille, lien schéma <-> PCB, DRC KiCad
 ```
-État actuel : pastilles **OK**, lien schéma ↔ PCB **OK**, DRC : **aucune erreur** hors 826 liaisons à
-router ; 38 avertissements de sérigraphie (textes qui se chevauchent, à retoucher).
+État actuel : pastilles **OK**, lien schéma ↔ PCB **OK**, DRC : **aucune erreur** hors 824 liaisons à
+router ; 41 avertissements de sérigraphie (textes qui se chevauchent, à retoucher).
 
 ## Régénérer
 
