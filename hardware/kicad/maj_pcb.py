@@ -272,7 +272,11 @@ def router(jar, nets):
     txt = re.sub(r"(\(layer In1\.Cu\s+\(type )signal\)", r"\1power)", txt)
     txt = re.sub(r"\(plane GND \(polygon B\.Cu[^)]*\)\)\s*", "", txt)
     a, b = txt.index("  (network"), txt.index("  (wiring")
-    garde = [(n, p) for n, p in re.findall(r"\(net (\S+)\s+\(pins ([^)]*)\)\s*\)", txt[a:b]) if n.strip('"') in nets]
+    # Freerouting doit connaître toutes les équipotentielles déjà câblées (sinon il ne converge pas) ;
+    # leurs pistes sont verrouillées et seules celles de `nets` seront importées.
+    cablees = set(re.findall(r"\(net (\S+)", txt[b:]))
+    garde = [(n, p) for n, p in re.findall(r"\(net (\S+)\s+\(pins ([^)]*)\)\s*\)", txt[a:b])
+             if n.strip('"') in nets or n in cablees]
     lignes = ["  (network"] + [f"    (net {n}\n      (pins {' '.join(p.split())})\n    )" for n, p in garde]
     lignes.append(f'    (class signal "" {" ".join(n for n, _ in garde)}\n      (circuit (use_via Via[0-3]_600:300_um))\n'
                   "      (rule (width 200) (clearance 200))\n    )\n  )\n")
@@ -284,10 +288,13 @@ def router(jar, nets):
     open(dsn, "w", encoding="utf-8").write(txt)
     env = dict(os.environ, JAVA_TOOL_OPTIONS="-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=9 "
                "-Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=9")
-    cmd = ["java", "-jar", jar, "-de", dsn, "-do", ses, "-mp", "10", "-mt", "2", "-da"]
+    cmd = ["java", "-jar", jar, "-de", dsn, "-do", ses, "-mp", "4", "-mt", "2", "-da"]
     if not os.environ.get("DISPLAY"):
         cmd = ["xvfb-run", "-a"] + cmd
-    subprocess.run(cmd, capture_output=True, text=True, timeout=3600, env=env, cwd=tmp)
+    try:
+        subprocess.run(cmd, capture_output=True, text=True, timeout=1200, env=env, cwd=tmp)
+    except subprocess.TimeoutExpired:
+        print("Freerouting : délai dépassé")
     if not os.path.exists(ses):
         sys.exit("Freerouting n'a pas produit de session")
     # Import des seules nouvelles pistes
